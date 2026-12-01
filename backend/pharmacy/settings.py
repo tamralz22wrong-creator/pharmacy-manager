@@ -1,6 +1,14 @@
 from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = "change-me-for-production-pharmacy-local"
+import os, secrets
+# Secret key: from the environment, or generated once and kept in backend/secret.key (not in git).
+_key_file = BASE_DIR / "secret.key"
+if os.environ.get("DJANGO_SECRET_KEY"):
+    SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+else:
+    if not _key_file.exists():
+        _key_file.write_text(secrets.token_urlsafe(50))
+    SECRET_KEY = _key_file.read_text().strip()
 DEBUG = True
 ALLOWED_HOSTS = ["*"]
 INSTALLED_APPS = [

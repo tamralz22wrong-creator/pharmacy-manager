@@ -7,10 +7,11 @@ from django.utils import timezone
 from rest_framework import viewsets, status, mixins
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, BasePermission, SAFE_METHODS
 from rest_framework.response import Response
 from .models import *
 from .serializers import *
+from .permissions import *
 
 
 @api_view(["POST"])
@@ -19,15 +20,16 @@ def login(request):
     u = authenticate(username=request.data.get("username"), password=request.data.get("password"))
     if not u: return Response({"detail": "Wrong username or password."}, status=400)
     t, _ = Token.objects.get_or_create(user=u)
-    return Response({"token": t.key, "username": u.username, "is_admin": u.is_staff})
+    return Response({"token": t.key, "username": u.username, "is_admin": u.is_staff, "role": role_of(u)})
 
 
 @api_view(["GET"])
 def me(request):
-    return Response({"username": request.user.username, "is_admin": request.user.is_staff})
+    return Response({"username": request.user.username, "is_admin": request.user.is_staff, "role": role_of(request.user)})
 
 
 class MedicineViewSet(viewsets.ModelViewSet):
+    permission_classes = [PharmacistWriteOnly]
     serializer_class = MedicineSerializer
     def get_queryset(self):
         qs = Medicine.objects.select_related("supplier")
@@ -40,10 +42,12 @@ class MedicineViewSet(viewsets.ModelViewSet):
 
 
 class SupplierViewSet(viewsets.ModelViewSet):
+    permission_classes = [PharmacistOnly]
     queryset = Supplier.objects.all().order_by("name"); serializer_class = SupplierSerializer
 
 
 class CustomerViewSet(viewsets.ModelViewSet):
+    permission_classes = [CashierCanAddEdit]
     queryset = Customer.objects.all().order_by("name"); serializer_class = CustomerSerializer
 
 
@@ -54,15 +58,18 @@ class SaleViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.Retriev
         a, b = self.request.query_params.get("from"), self.request.query_params.get("to")
         if a: qs = qs.filter(created_at__date__gte=a)
         if b: qs = qs.filter(created_at__date__lte=b)
+        if role_of(self.request.user) != "pharmacist": qs = qs.filter(cashier=self.request.user)
         return qs
 
 
 class PurchaseViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    permission_classes = [PharmacistOnly]
     serializer_class = PurchaseSerializer
     queryset = Purchase.objects.select_related("supplier").prefetch_related("items")
 
 
 @api_view(["GET"])
+@permission_classes([PharmacistOnly])
 def dashboard(request):
     today = timezone.localdate()
     ts = Sale.objects.filter(created_at__date=today)
@@ -90,6 +97,7 @@ def dashboard(request):
 
 
 @api_view(["GET"])
+@permission_classes([PharmacistOnly])
 def report(request):
     a = request.query_params.get("from") or timezone.localdate().isoformat()
     b = request.query_params.get("to") or a

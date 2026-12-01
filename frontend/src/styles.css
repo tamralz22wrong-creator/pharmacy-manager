@@ -1,8 +1,8 @@
-*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#f1f5f9;color:#0f172a;font-size:14px}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",system-ui,sans-serif;background:#f1f5f9;color:#0f172a;font-size:14px}
 .layout{display:flex;min-height:100vh}aside{width:210px;background:#0b3b46;color:#fff;display:flex;flex-direction:column;padding:16px 10px;position:sticky;top:0;height:100vh}
 .logo{font-weight:700;font-size:18px;padding:6px 10px 18px}.logo.big{font-size:24px;color:#0b3b46;text-align:center;padding-bottom:10px}
 nav{display:flex;flex-direction:column;gap:2px;flex:1}nav a{color:#cde7ea;text-decoration:none;padding:9px 12px;border-radius:8px}
-nav a:hover{background:#12505e}nav a.active{background:#0f9d8a;color:#fff}.user{font-size:12px;color:#9cc;display:flex;justify-content:space-between;align-items:center;padding:6px 10px}
+nav a:hover{background:#12505e}nav a.active{background:#0f9d8a;color:#fff}.user{font-size:12px;color:#9cc;display:flex;justify-content:space-between;align-items:center;padding:6px 10px;gap:6px}
 .user button{background:transparent;color:#fff;border:1px solid #4a8;padding:3px 8px}
 main{flex:1;padding:22px 28px;min-width:0}h1{margin:0 0 16px;font-size:22px}h2{font-size:17px}h3{margin:0 0 10px}
 .card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px #0001;margin-bottom:16px}
@@ -10,8 +10,8 @@ main{flex:1;padding:22px 28px;min-width:0}h1{margin:0 0 16px;font-size:22px}h2{f
 .stat{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 3px #0001;display:flex;flex-direction:column;gap:6px}
 .stat span{color:#64748b;font-size:12px}.stat b{font-size:22px}.stat.warn b{color:#dc2626}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pos .scroll{max-height:62vh;overflow:auto}
-table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:#64748b;border-bottom:1px solid #e2e8f0;padding:8px 6px}
-td{padding:8px 6px;border-bottom:1px solid #f1f5f9;vertical-align:top}.num{text-align:right}.red{color:#dc2626;font-weight:600}.muted{color:#94a3b8;font-size:12px}.nowrap{white-space:nowrap}
+table{width:100%;border-collapse:collapse}th{text-align:start;font-size:12px;color:#64748b;border-bottom:1px solid #e2e8f0;padding:8px 6px}
+td{padding:8px 6px;border-bottom:1px solid #f1f5f9;vertical-align:top}.num{text-align:end}.red{color:#dc2626;font-weight:600}.muted{color:#94a3b8;font-size:12px}.nowrap{white-space:nowrap}
 input,select{padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}input.qty{width:80px}
 .search{width:100%;margin-bottom:10px;font-size:15px}button{padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font:inherit}
 button:hover{background:#f1f5f9}button.primary{background:#0f9d8a;border-color:#0f9d8a;color:#fff}button.primary:hover{background:#0c8374}button:disabled{opacity:.5;cursor:not-allowed}
@@ -20,9 +20,12 @@ button.ghost{border-color:transparent;color:#dc2626}.wide{width:100%;padding:12p
 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#475569;text-transform:capitalize}label.check{flex-direction:row;align-items:center}
 .row{display:flex;gap:12px;margin:12px 0;flex-wrap:wrap}.between{justify-content:space-between}.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
 .total{font-size:20px;display:flex;justify-content:space-between;margin:12px 0}.error{background:#fee2e2;color:#991b1b;padding:8px 10px;border-radius:8px;margin:8px 0}
-.tag{background:#fef3c7;color:#92400e;border-radius:4px;padding:1px 5px;margin-left:6px;font-size:11px}
+.tag{background:#fef3c7;color:#92400e;border-radius:4px;padding:1px 5px;margin-inline-start:6px;font-size:11px}
 .modal{position:fixed;inset:0;background:#0006;display:flex;align-items:center;justify-content:center;z-index:10;overflow:auto}
 .form{width:420px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.receipt{width:340px}
 .login{min-height:100vh;display:flex;align-items:center;justify-content:center}.login .card{width:340px;display:flex;flex-direction:column;gap:12px}
 .chart{width:100%}
 @media print{aside,.no-print,.toolbar button{display:none}body{background:#fff}.modal{position:static;background:none}.card{box-shadow:none}}
+
+button.lang{margin:8px 10px;background:transparent;color:#fff;border:1px solid #4a8}.login button.lang{color:#0b3b46;border-color:#cbd5e1;margin:0}
+input[type=number],input[type=date]{text-align:start}.num{unicode-bidi:plaintext}
