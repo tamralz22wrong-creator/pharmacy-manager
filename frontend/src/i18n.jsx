@@ -682,7 +682,15 @@ export function I18nProvider({ children }) {
       return `${date(value)} · ${d.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB',
         { hour: '2-digit', minute: '2-digit' })}`
     }
-    return { lang, setLang, t, money, num, date, dateTime, dir: lang === 'ar' ? 'rtl' : 'ltr' }
+    const itemsLabel = (n) => {
+      const count = Number(n || 0)
+      if (lang !== 'ar') return `${count} ${count === 1 ? 'item' : 'items'}`
+      if (count === 1) return 'صنف واحد'
+      if (count === 2) return 'صنفان'
+      if (count >= 3 && count <= 10) return `${count} أصناف`
+      return `${count} صنفًا`
+    }
+    return { lang, setLang, t, money, num, date, dateTime, itemsLabel, dir: lang === 'ar' ? 'rtl' : 'ltr' }
   }, [lang])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

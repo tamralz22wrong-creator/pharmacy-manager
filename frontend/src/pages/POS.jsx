@@ -7,7 +7,7 @@ import Receipt from '../components/Receipt.jsx'
 const PAYMENTS = [['cash', 'نقدي'], ['card', 'فيزا'], ['wallet', 'محفظة'], ['insurance', 'تأمين']]
 
 export default function POS() {
-  const { t } = useT()
+  const { t, itemsLabel } = useT()
   const money = useMoney()
   const toast = useToast()
   const [query, setQuery] = useState('')
@@ -151,7 +151,7 @@ export default function POS() {
     <div className="content wide">
       <button className="cart-bar" onClick={() => setCartOpen(true)}>
         <Icon name="cart" size={18} />
-        <span>{cart.length} {t('common.items')}</span>
+        <span>{itemsLabel(cart.length)}</span>
         <span className="cart-bar-total money">{money(total)}</span>
       </button>
       <div className="pos-layout">
@@ -199,7 +199,7 @@ export default function POS() {
           <div className="cart-head">
             <Icon name="cart" size={18} />
             <h3>{t('pos.cart')}</h3>
-            <Badge tone="gray">{cart.length} {t('common.items')}</Badge>
+            <Badge tone="gray">{itemsLabel(cart.length)}</Badge>
             {cart.length > 0 && (
               <Button size="sm" variant="ghost" style={{ marginInlineStart: 'auto' }}
                 onClick={resetSale}>مسح</Button>
