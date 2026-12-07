@@ -151,7 +151,7 @@ class Command(BaseCommand):
         settings_row.save()
 
         pharmacist, created = User.objects.get_or_create(
-            username="admin", defaults={"first_name": "تامر", "last_name": "علي",
+            username="admin", defaults={"first_name": "أحمد", "last_name": "فتحي",
                                         "role": User.Role.PHARMACIST, "phone": "01000000001",
                                         "is_staff": True, "is_superuser": True})
         if created:

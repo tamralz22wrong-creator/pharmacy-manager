@@ -9,7 +9,7 @@ const PHARMACIST = ['dashboard.view', 'pos.sell', 'sales.view_all', 'sales.view_
 const CASHIER = ['dashboard.view', 'pos.sell', 'sales.view_own', 'catalog.view', 'customers.manage', 'shift.self']
 
 const USERS = [
-  { id: 1, username: 'pharmacist', display_name: 'د. تامر علي', role: 'pharmacist', phone: '01000000001',
+  { id: 1, username: 'pharmacist', display_name: 'أحمد فتحي', role: 'pharmacist', phone: '01000000001',
     is_active: true, permissions: PHARMACIST },
   { id: 2, username: 'cashier', display_name: 'أحمد سمير', role: 'cashier', phone: '01000000002',
     is_active: true, permissions: CASHIER },
