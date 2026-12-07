@@ -105,6 +105,17 @@ reprinted. An A4 invoice print is available from the sale detail.
 with no internet), keyboard-friendly POS, dark sidebar, cards and charts, toast feedback, and
 skeleton states. The demo ribbon only appears in the demo build.
 
+## Screenshots
+
+Demo data, Arabic interface with the English toggle available.
+
+| | |
+|---|---|
+| ![Dashboard](screenshots/dashboard.png) | ![Point of sale](screenshots/pos.png) |
+| ![Medicines and stock](screenshots/medicines.png) | ![Sales history](screenshots/sales.png) |
+| ![Reports](screenshots/reports.png) | ![Backup and restore](screenshots/backup.png) |
+| ![Audit log](screenshots/audit.png) | ![Cashier view](screenshots/cashier-sales.png) |
+
 ## What is verified, and what is not
 
 Verified on this machine (Linux, Python 3.11, SQLite):
