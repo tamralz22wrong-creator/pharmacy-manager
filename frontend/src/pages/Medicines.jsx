@@ -122,9 +122,10 @@ export default function Medicines() {
           <table className="tbl">
             <thead>
               <tr>
-                <th>{t('med.name')}</th><th>{t('common.category')}</th><th className="end">{t('common.stock')}</th>
+                <th>{t('med.name')}</th><th className="hide-sm">{t('common.category')}</th>
+                <th className="end">{t('common.stock')}</th>
                 <th>{t('common.expiry')}</th>
-                {can('catalog.cost') && <th className="end">{t('med.cost_price')}</th>}
+                {can('catalog.cost') && <th className="end hide-sm">{t('med.cost_price')}</th>}
                 <th className="end">{t('med.sell_price')}</th><th>{t('common.status')}</th><th />
               </tr>
             </thead>
@@ -135,10 +136,10 @@ export default function Medicines() {
                     <div className="strong">{row.name} {row.requires_prescription && <Badge tone="violet">Rx</Badge>}</div>
                     <div className="muted">{row.generic_name} {row.strength}</div>
                   </td>
-                  <td className="muted">{row.category_name || '—'}</td>
+                  <td className="muted hide-sm">{row.category_name || '—'}</td>
                   <td className="end num strong">{row.stock}</td>
                   <td className="muted">{row.nearest_expiry ? date(row.nearest_expiry) : '—'}</td>
-                  {can('catalog.cost') && <td className="end money">{money(row.cost_price)}</td>}
+                  {can('catalog.cost') && <td className="end money hide-sm">{money(row.cost_price)}</td>}
                   <td className="end money strong">{money(row.sell_price)}</td>
                   <td><Badge tone={STATUS_TONE[row.stock_status] || 'gray'}>{t(`status.${row.stock_status}`)}</Badge></td>
                   <td className="end" onClick={(e) => e.stopPropagation()}>

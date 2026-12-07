@@ -34,13 +34,13 @@ export default function Users() {
       </div>
       <div className="card">
         <table className="tbl">
-          <thead><tr><th>{t('common.name')}</th><th>{t('common.username')}</th><th>{t('common.role')}</th>
+          <thead><tr><th>{t('common.name')}</th><th className="hide-sm">{t('common.username')}</th><th>{t('common.role')}</th>
             <th>{t('common.phone')}</th><th>{t('common.status')}</th><th /></tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
                 <td className="strong">{row.display_name}</td>
-                <td className="muted ltr">{row.username}</td>
+                <td className="muted ltr hide-sm">{row.username}</td>
                 <td><Badge tone={row.role === 'pharmacist' ? 'green' : 'blue'}>{t(`role.${row.role}`)}</Badge></td>
                 <td className="num muted">{row.phone || '—'}</td>
                 <td>{row.is_active ? <Badge tone="green">نشط</Badge> : <Badge tone="red">موقوف</Badge>}</td>

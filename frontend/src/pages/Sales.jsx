@@ -61,19 +61,24 @@ export default function Sales() {
       <div className="card">
         <div className="table-wrap">
           <table className="tbl">
-            <thead><tr><th>{t('sales.number')}</th><th>{t('common.date')}</th><th>{t('common.cashier')}</th>
-              <th>{t('common.customer')}</th><th className="end">{t('common.total')}</th>
-              <th>{t('common.payment')}</th><th>{t('common.status')}</th></tr></thead>
+            <thead><tr><th>{t('sales.number')}</th><th>{t('common.date')}</th><th className="hide-xs">{t('common.cashier')}</th>
+              <th className="hide-sm">{t('common.customer')}</th><th className="end">{t('common.total')}</th>
+              <th className="hide-sm">{t('common.payment')}</th><th className="hide-xs">{t('common.status')}</th></tr></thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id} className="clickable" onClick={() => openSale(row)}>
-                  <td className="strong">{row.number}</td>
-                  <td className="muted">{dateTime(row.created_at)}</td>
-                  <td>{row.cashier_name}</td>
-                  <td className="muted">{row.customer_name || t('pos.walk_in')}</td>
+                  <td className="strong">{row.number}
+                    <span className="show-xs badge-inline"><Badge tone={TONE[row.status]}>{row.status_display}</Badge></span>
+                  </td>
+                  <td className="muted">
+                    <span className="hide-xs">{dateTime(row.created_at)}</span>
+                    <span className="show-xs">{date(row.created_at)}</span>
+                  </td>
+                  <td className="hide-xs">{row.cashier_name}</td>
+                  <td className="muted hide-sm">{row.customer_name || t('pos.walk_in')}</td>
                   <td className="end money strong">{money(row.total)}</td>
-                  <td><Badge tone="gray">{row.payment_display}</Badge></td>
-                  <td><Badge tone={TONE[row.status]}>{row.status_display}</Badge></td>
+                  <td className="hide-sm"><Badge tone="gray">{row.payment_display}</Badge></td>
+                  <td className="hide-xs"><Badge tone={TONE[row.status]}>{row.status_display}</Badge></td>
                 </tr>
               ))}
               {!rows.length && <tr><td colSpan={7}><Empty title={t('common.empty')} /></td></tr>}

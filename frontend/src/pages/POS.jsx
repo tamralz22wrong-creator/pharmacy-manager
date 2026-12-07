@@ -13,6 +13,7 @@ export default function POS() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [cart, setCart] = useState([])
+  const [cartOpen, setCartOpen] = useState(false)
   const [customer, setCustomer] = useState('')
   const [customers, setCustomers] = useState([])
   const [payment, setPayment] = useState('cash')
@@ -105,7 +106,7 @@ export default function POS() {
   const change = Math.max(0, paidValue - total)
 
   const resetSale = () => {
-    setCart([]); setCustomer(''); setDiscountValue(''); setPaid(''); setNotes('')
+    setCart([]); setCustomer(''); setDiscountValue(''); setPaid(''); setNotes(''); setCartOpen(false)
     setClientUuid(crypto.randomUUID()); setReceipt(null)
     setTimeout(() => searchRef.current?.focus(), 50)
   }
@@ -147,6 +148,11 @@ export default function POS() {
 
   return (
     <div className="content wide">
+      <button className="cart-bar" onClick={() => setCartOpen(true)}>
+        <Icon name="cart" size={18} />
+        <span>{cart.length} {t('common.items')}</span>
+        <span className="cart-bar-total money">{money(total)}</span>
+      </button>
       <div className="pos-layout">
         <div>
           <div className="pos-search">
@@ -188,7 +194,7 @@ export default function POS() {
           )}
         </div>
 
-        <div className="card cart">
+        <div className={`card cart ${cartOpen ? 'open' : ''}`}>
           <div className="cart-head">
             <Icon name="cart" size={18} />
             <h3>{t('pos.cart')}</h3>
@@ -197,6 +203,9 @@ export default function POS() {
               <Button size="sm" variant="ghost" style={{ marginInlineStart: 'auto' }}
                 onClick={resetSale}>مسح</Button>
             )}
+            <button className="icon-btn cart-close" onClick={() => setCartOpen(false)} aria-label={t('common.close')}>
+              <Icon name="x" size={18} />
+            </button>
           </div>
           <div className="cart-lines">
             {!cart.length && (

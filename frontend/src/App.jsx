@@ -135,10 +135,10 @@ function Login({ onSignedIn }) {
   )
 }
 
-function Sidebar({ user, can, onSignOut }) {
+function Sidebar({ user, can, onSignOut, open, onClose }) {
   const { t } = useT()
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${open ? 'open' : ''}`}>
       <div className="brand">
         <div className="brand-mark"><Icon name="plus" size={22} stroke={2.4} /></div>
         <div className="brand-text">
@@ -154,7 +154,7 @@ function Sidebar({ user, can, onSignOut }) {
             <React.Fragment key={section.group}>
               <div className="nav-group">{t(section.group)}</div>
               {items.map((item) => (
-                <NavLink key={item.to} to={item.to} end={item.to === '/'}
+                <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={onClose}
                   className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
                   <span className="nav-icon"><Icon name={item.icon} size={18} /></span>
                   {t(item.key)}
@@ -181,7 +181,7 @@ function Sidebar({ user, can, onSignOut }) {
   )
 }
 
-function Topbar({ alerts, onOpenAlerts }) {
+function Topbar({ alerts, onOpenAlerts, onMenu }) {
   const { t, lang, setLang } = useT()
   const location = useLocation()
   const navigate = useNavigate()
@@ -192,6 +192,9 @@ function Topbar({ alerts, onOpenAlerts }) {
 
   return (
     <header className="topbar">
+      <button className="icon-btn menu-btn" onClick={onMenu} aria-label={t('common.menu')}>
+        <Icon name="menu" size={20} />
+      </button>
       <div>
         <div className="page-title">{t(titleKey)}</div>
         <div className="page-sub">{new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB',
@@ -235,7 +238,11 @@ function AppInner() {
   const [loading, setLoading] = useState(Boolean(getToken()) || DEMO)
   const [alerts, setAlerts] = useState(null)
   const [alertsOpen, setAlertsOpen] = useState(false)
+  const [navOpen, setNavOpen] = useState(false)
+  const routerLocation = useLocation()
   const toast = useToast()
+
+  useEffect(() => { setNavOpen(false) }, [routerLocation.pathname])
 
   const loadUser = async () => {
     try {
@@ -292,9 +299,10 @@ function AppInner() {
   return (
     <AuthCtx.Provider value={{ user, can, setUser }}>
       <div className="shell">
-        <Sidebar user={user} can={can} onSignOut={signOut} />
+        <div className={`nav-backdrop ${navOpen ? 'open' : ''}`} onClick={() => setNavOpen(false)} />
+        <Sidebar user={user} can={can} onSignOut={signOut} open={navOpen} onClose={() => setNavOpen(false)} />
         <div className="main">
-          <Topbar alerts={alerts} onOpenAlerts={() => setAlertsOpen((v) => !v)} />
+          <Topbar alerts={alerts} onOpenAlerts={() => setAlertsOpen((v) => !v)} onMenu={() => setNavOpen(true)} />
           {DEMO && <DemoRibbon user={user} setUser={setUser} />}
           {alertsOpen && (
             <div style={{ position: 'relative' }}>
