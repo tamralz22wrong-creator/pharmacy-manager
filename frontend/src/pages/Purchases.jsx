@@ -41,7 +41,8 @@ export default function Purchases() {
                   <td className="end money strong">{money(row.total)}</td>
                   <td className="end money">{money(row.paid)}</td>
                   <td className="end">{Number(row.balance) > 0
-                    ? <Badge tone="amber">{money(row.balance)}</Badge> : <Badge tone="green">مسدد</Badge>}</td>
+                    ? <span className="money strong" style={{ color: 'var(--amber)' }}>{money(row.balance)}</span>
+                    : <Badge tone="green">{t('pur.paid_full')}</Badge>}</td>
                 </tr>
               ))}
               {!rows.length && <tr><td colSpan={7}><Empty title={t('common.empty')} /></td></tr>}

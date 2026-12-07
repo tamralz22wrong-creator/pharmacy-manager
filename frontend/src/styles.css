@@ -206,7 +206,10 @@ button { cursor: pointer; }
 table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tbl th { text-align: start; font-size: 11.5px; font-weight: 600; color: var(--muted);
   background: #f8faf9; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.tbl td { padding: 12px 14px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
+.tbl td { padding: 10px 8px; border-bottom: 1px solid var(--line-2); vertical-align: middle;
+  overflow-wrap: anywhere; }
+.tbl th { padding-inline: 8px; }
+.tbl .cell-name { max-width: 230px; }
 .tbl tr:last-child td { border-bottom: none; }
 .tbl tbody tr { transition: background .12s; }
 .tbl tbody tr:hover { background: #fbfdfc; }
@@ -367,11 +370,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .pos-search input { height: 52px; border-radius: 13px; font-size: 15px; padding-inline-start: 46px;
   background: #fff; box-shadow: var(--shadow-sm); border-color: var(--line); }
 .pos-search .s-icon { position: absolute; inset-inline-start: 16px; top: 15px; color: var(--muted-2); }
-.pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; }
 .product-card { text-align: start; background: #fff; border: 1px solid var(--line); border-radius: 13px;
   padding: 13px 14px; display: flex; flex-direction: column; gap: 7px; transition: .14s; min-height: 108px; }
 .product-card:hover { border-color: #bfe3d7; box-shadow: var(--shadow-md); transform: translateY(-1px); }
-.product-card:disabled { opacity: .55; }
+.product-card:disabled { opacity: .5; background: #fbfcfc; }
+.product-card:disabled .p-price { color: var(--muted-2); }
 .product-card .p-name { font-weight: 600; font-size: 13.5px; line-height: 1.35; }
 .product-card .p-generic { font-size: 11px; color: var(--muted); }
 .product-card .p-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }

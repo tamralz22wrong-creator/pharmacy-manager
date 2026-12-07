@@ -1,9 +1,27 @@
-venv/
-node_modules/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+venv/
+.env
+backend/.secret_key
 backend/db.sqlite3
+backend/db.sqlite3-*
 backend/backups/
-backend/.initialized
 backend/staticfiles/
-backend/secret.key
+backend/media/
+.initialized
+
+# Node
+frontend/node_modules/
+frontend/dist-demo/
+frontend/.vite/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local data
+backend/data/
+data/

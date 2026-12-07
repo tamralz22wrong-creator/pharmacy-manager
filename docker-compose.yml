@@ -1,0 +1,14 @@
+services:
+  pharmacy:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SECRET_KEY: change-me-to-a-long-random-string
+      DJANGO_ALLOWED_HOSTS: "*"
+      DJANGO_DB_PATH: /data/db.sqlite3
+      PHARMACY_BACKUP_DIR: /data/backups
+      PHARMACY_BACKUP_KEEP: "30"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

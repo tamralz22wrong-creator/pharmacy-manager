@@ -2,10 +2,10 @@
    It mirrors the real API shapes so the demo is the same UI, with sample data.
    Nothing here is saved: reloading the page resets the pharmacy. */
 
-const PHARMACIST = ['dashboard.view', 'pos.sell', 'sales.view_all', 'sales.void', 'sales.return',
+const PHARMACIST = ['dashboard.view', 'pos.sell', 'sales.view_all', 'sales.view_own', 'sales.void', 'sales.return',
   'catalog.view', 'catalog.cost', 'catalog.manage', 'stock.adjust', 'purchases.manage',
   'suppliers.manage', 'customers.manage', 'reports.view', 'users.manage', 'settings.manage',
-  'backup.manage', 'audit.view', 'shift.manage']
+  'backup.manage', 'audit.view', 'shift.manage', 'shift.self']
 const CASHIER = ['dashboard.view', 'pos.sell', 'sales.view_own', 'catalog.view', 'customers.manage', 'shift.self']
 
 const USERS = [
@@ -14,9 +14,10 @@ const USERS = [
   { id: 2, username: 'cashier', display_name: 'أحمد سمير', role: 'cashier', phone: '01000000002',
     is_active: true, permissions: CASHIER },
 ]
-let currentUser = USERS[0]
+let currentUser = USERS[localStorage.getItem('demo_role') === 'cashier' ? 1 : 0]
 
 export function setDemoRole(role) {
+  localStorage.setItem('demo_role', role)
   currentUser = role === 'cashier' ? USERS[1] : USERS[0]
   return { ...currentUser }
 }
@@ -268,8 +269,25 @@ shifts.push({ id: uid(), number: 'SH-2026-0001', user: cashier.id, user_name: ca
   closed_at: null, counted_cash: null, expected_cash: null, difference: null, status: 'open',
   notes: '', sales_count: 0, sales_total: '0', refunds_total: '0', is_open: true })
 
-audit.push({ id: uid(), at: new Date().toISOString(), user: pharmacist.display_name,
-  action: 'demo.seeded', entity: 'database', entity_id: '1', detail: { medicines: medicines.length } })
+const minutesAgo = (n) => new Date(today.getTime() - n * 60000).toISOString()
+;[0, 6, 14, 26, 41, 58, 96, 140, 190, 240, 320, 410].forEach((offset, index) => {
+  const trail = [
+    ['auth.login', 'user', pharmacist.id, pharmacist.display_name, { username: 'pharmacist' }],
+    ['sale.created', 'sale', 227, cashier.display_name, { number: 'INV-2026-00227', total: '160' }],
+    ['stock.adjusted', 'medicine', 4, pharmacist.display_name, { name: 'أوجمنتين 1 جم', from: 80, to: 186 }],
+    ['sale.returned', 'sale', 219, pharmacist.display_name, { number: 'INV-2026-00219', amount: '55' }],
+    ['sale.created', 'sale', 226, cashier.display_name, { number: 'INV-2026-00226', total: '441' }],
+    ['shift.opened', 'shift', 1, cashier.display_name, { float: '200' }],
+    ['sale.voided', 'sale', 223, pharmacist.display_name, { number: 'INV-2026-00223', reason: 'خطأ في الصنف' }],
+    ['purchase.created', 'purchase', 4, pharmacist.display_name, { number: 'PUR-2026-00004', total: '25292' }],
+    ['medicine.updated', 'medicine', 12, pharmacist.display_name, { name: 'بانادول أدفانس 665 مجم' }],
+    ['backup.created', 'backup', 'pharmacy-auto.zip', pharmacist.display_name, { medicines: medicines.length, sales: sales.length }],
+    ['user.created', 'user', cashier.id, pharmacist.display_name, { username: 'cashier', role: 'cashier' }],
+    ['demo.seeded', 'database', 1, pharmacist.display_name, { medicines: medicines.length, sales: sales.length }],
+  ][index]
+  audit.push({ id: uid(), at: minutesAgo(offset), user: trail[3], action: trail[0],
+    entity: trail[1], entity_id: String(trail[2]), detail: trail[4] })
+})
 
 /* ---------- helpers for reports ---------- */
 const inRange = (dateValue, from, to) => {

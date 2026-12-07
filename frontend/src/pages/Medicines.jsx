@@ -131,7 +131,7 @@ export default function Medicines() {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id} className="clickable" onClick={() => openDetail(row)}>
-                  <td>
+                  <td className="cell-name">
                     <div className="strong">{row.name} {row.requires_prescription && <Badge tone="violet">Rx</Badge>}</div>
                     <div className="muted">{row.generic_name} {row.strength}</div>
                   </td>

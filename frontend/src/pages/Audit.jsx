@@ -37,7 +37,7 @@ export default function Audit() {
               <tr key={row.id}>
                 <td className="muted">{dateTime(row.at)}</td>
                 <td className="strong">{row.user}</td>
-                <td><Badge tone="gray">{row.action}</Badge></td>
+                <td><Badge tone="gray">{t(`audit.a.${row.action}`, row.action)}</Badge></td>
                 <td className="muted">{row.entity} {row.entity_id}</td>
                 <td className="muted ltr" style={{ fontSize: 11.5 }}>
                   {Object.entries(row.detail || {}).map(([k, v]) => `${k}=${v}`).join(' · ')}

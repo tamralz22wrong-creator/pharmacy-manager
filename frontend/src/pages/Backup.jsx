@@ -62,7 +62,7 @@ export default function Backup() {
             {info && (
               <div className="stat-row" style={{ marginTop: 18 }}>
                 {Object.entries(info.counts || {}).map(([key, value]) => (
-                  <div className="stat" key={key}><div className="l">{key}</div><div className="v">{value}</div></div>
+                  <div className="stat" key={key}><div className="l">{t(`count.${key}`, key)}</div><div className="v">{value}</div></div>
                 ))}
               </div>
             )}

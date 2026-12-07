@@ -9,6 +9,7 @@ PHARMACIST_PERMISSIONS = {
     "dashboard.view",
     "pos.sell",
     "sales.view_all",
+    "sales.view_own",
     "sales.void",
     "sales.return",
     "catalog.view",
@@ -24,6 +25,7 @@ PHARMACIST_PERMISSIONS = {
     "backup.manage",
     "audit.view",
     "shift.manage",
+    "shift.self",
 }
 
 CASHIER_PERMISSIONS = {
