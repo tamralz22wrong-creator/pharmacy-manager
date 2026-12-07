@@ -81,8 +81,9 @@ export default function POS() {
         quantity: 1, stock, rx: medicine.requires_prescription,
       }]
     })
+    const wasEmpty = !query.trim()
     setQuery('')
-    setResults([])
+    if (wasEmpty) search('')   // keep the quick-pick grid populated and stock counts fresh
     searchRef.current?.focus()
   }
 
