@@ -1,29 +1,112 @@
-import React, { useEffect, useState } from "react";
-import { api, list } from "../api";
-import { useT } from "../i18n.jsx";
+import React, { useEffect, useState } from 'react'
+import { api } from '../api.js'
+import { useT } from '../i18n.jsx'
+import { Badge, Button, Empty, Field, Icon, Modal, Select, useToast } from '../components/ui.jsx'
 
-export default function UsersPage() {
-  const { t: T } = useT();
-  const [rows, setRows] = useState([]); const [edit, setEdit] = useState(null); const [err, setErr] = useState("");
-  const load = () => list("/users/").then(setRows);
-  useEffect(() => { load(); }, []);
-  const me = localStorage.getItem("user");
-  const save = async (e) => { e.preventDefault(); setErr("");
-    try { await api(edit.id ? `/users/${edit.id}/` : "/users/", { method: edit.id ? "PUT" : "POST", body: edit }); setEdit(null); load(); }
-    catch (x) { setErr(x.message); } };
-  const del = async (u) => { if (confirm(T("Delete {0}?", u.username))) { try { await api(`/users/${u.id}/`, { method: "DELETE" }); load(); } catch (x) { alert(x.message); } } };
-  return (<div><h1>{T("Users")}</h1>
-    <div className="toolbar"><button className="primary" onClick={() => setEdit({ username: "", password: "", role: "cashier" })}>{T("+ Add user")}</button></div>
-    <p className="muted">{T("Cashier: sell, view medicines and customers. Pharmacist: everything.")}</p>
-    <div className="card"><table><thead><tr><th>{T("Username")}</th><th>{T("Role")}</th><th /></tr></thead>
-      <tbody>{rows.map((u) => <tr key={u.id}><td dir="ltr" style={{ textAlign: "start" }}>{u.username}{u.username === me && <span className="tag">{T("You")}</span>}</td><td>{T(u.role === "pharmacist" ? "Pharmacist" : "Cashier")}</td>
-        <td className="nowrap"><button onClick={() => setEdit({ ...u, password: "" })}>{T("Edit")}</button> {u.username !== me && <button className="ghost" onClick={() => del(u)}>{T("Delete")}</button>}</td></tr>)}</tbody></table></div>
-    {edit && <div className="modal"><form className="card form" onSubmit={save}><h3>{T(edit.id ? "Edit" : "+ Add user")}</h3>
-      <label>{T("Username")}<input dir="ltr" required disabled={!!edit.id} value={edit.username} onChange={(e) => setEdit({ ...edit, username: e.target.value })} /></label>
-      <label>{edit.id ? T("New password") : T("Password")}<input dir="ltr" type="password" required={!edit.id} placeholder={edit.id ? T("Leave empty to keep") : ""} value={edit.password} onChange={(e) => setEdit({ ...edit, password: e.target.value })} /></label>
-      <label>{T("Role")}<select disabled={edit.username === me} value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}>
-        <option value="cashier">{T("Cashier")}</option><option value="pharmacist">{T("Pharmacist")}</option></select></label>
-      {err && <div className="error">{err}</div>}
-      <div className="actions"><button type="button" onClick={() => setEdit(null)}>{T("Cancel")}</button><button className="primary">{T("Save")}</button></div></form></div>}
-  </div>);
+export default function Users() {
+  const { t, date } = useT()
+  const toast = useToast()
+  const [rows, setRows] = useState([])
+  const [editing, setEditing] = useState(null)
+  const [resetting, setResetting] = useState(null)
+  const [password, setPassword] = useState('')
+
+  const load = () => api('/users/').then((data) => setRows(data.results || []))
+  useEffect(load, [])
+
+  const save = async (form) => {
+    try {
+      if (form.id) await api(`/users/${form.id}/`, { method: 'PATCH', body: form })
+      else await api('/users/', { method: 'POST', body: form })
+      setEditing(null); load(); toast(t('common.saved'))
+    } catch (error) { toast(error.message, 'error') }
+  }
+
+  return (
+    <div className="content">
+      <div className="page-head">
+        <div><h1>{t('users.title')}</h1><div className="sub">{rows.length}</div></div>
+        <div className="actions">
+          <Button variant="primary" icon="plus" onClick={() => setEditing({ role: 'cashier', is_active: true })}>
+            {t('users.add')}
+          </Button>
+        </div>
+      </div>
+      <div className="card">
+        <table className="tbl">
+          <thead><tr><th>{t('common.name')}</th><th>{t('common.username')}</th><th>{t('common.role')}</th>
+            <th>{t('common.phone')}</th><th>{t('common.status')}</th><th /></tr></thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td className="strong">{row.display_name}</td>
+                <td className="muted ltr">{row.username}</td>
+                <td><Badge tone={row.role === 'pharmacist' ? 'green' : 'blue'}>{t(`role.${row.role}`)}</Badge></td>
+                <td className="num muted">{row.phone || '—'}</td>
+                <td>{row.is_active ? <Badge tone="green">نشط</Badge> : <Badge tone="red">موقوف</Badge>}</td>
+                <td className="end">
+                  <Button size="sm" variant="ghost" icon="edit" onClick={() => setEditing({ ...row })} />
+                  <Button size="sm" variant="ghost" icon="shield" onClick={() => setResetting(row)} />
+                  <Button size="sm" variant="ghost" icon={row.is_active ? 'x' : 'check'}
+                    onClick={async () => {
+                      await api(`/users/${row.id}/toggle-active/`, { method: 'POST' })
+                      load()
+                    }} />
+                </td>
+              </tr>
+            ))}
+            {!rows.length && <tr><td colSpan={6}><Empty title={t('common.empty')} /></td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      {editing && (
+        <Modal title={editing.id ? t('common.edit') : t('users.add')} onClose={() => setEditing(null)} width="narrow"
+          footer={<>
+            <Button variant="ghost" onClick={() => setEditing(null)}>{t('common.cancel')}</Button>
+            <Button variant="primary" onClick={() => save(editing)}>{t('common.save')}</Button>
+          </>}>
+          <div className="form-grid">
+            <Field label={t('common.username')}><input className="input ltr" value={editing.username || ''}
+              onChange={(e) => setEditing({ ...editing, username: e.target.value })} /></Field>
+            <Field label={t('common.phone')}><input className="input ltr" value={editing.phone || ''}
+              onChange={(e) => setEditing({ ...editing, phone: e.target.value })} /></Field>
+            <Field label="الاسم الأول"><input className="input" value={editing.first_name || ''}
+              onChange={(e) => setEditing({ ...editing, first_name: e.target.value })} /></Field>
+            <Field label="اسم العائلة"><input className="input" value={editing.last_name || ''}
+              onChange={(e) => setEditing({ ...editing, last_name: e.target.value })} /></Field>
+            <Field label={t('common.role')}>
+              <Select value={editing.role} onChange={(e) => setEditing({ ...editing, role: e.target.value })}>
+                <option value="pharmacist">{t('role.pharmacist')}</option>
+                <option value="cashier">{t('role.cashier')}</option>
+              </Select>
+            </Field>
+            <Field label={t('common.password')} hint={editing.id ? 'اتركها فارغة للإبقاء عليها' : undefined}>
+              <input className="input ltr" type="password" value={editing.password || ''}
+                onChange={(e) => setEditing({ ...editing, password: e.target.value })} />
+            </Field>
+          </div>
+        </Modal>
+      )}
+
+      {resetting && (
+        <Modal title={`${t('users.reset')} · ${resetting.display_name}`} onClose={() => setResetting(null)}
+          width="narrow"
+          footer={<>
+            <Button variant="ghost" onClick={() => setResetting(null)}>{t('common.cancel')}</Button>
+            <Button variant="primary" onClick={async () => {
+              try {
+                await api(`/users/${resetting.id}/set-password/`, { method: 'POST', body: { password } })
+                setResetting(null); setPassword(''); toast(t('common.saved'))
+              } catch (error) { toast(error.message, 'error') }
+            }}>{t('common.save')}</Button>
+          </>}>
+          <Field label={t('users.new_password')}>
+            <input className="input ltr" type="password" value={password}
+              onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+        </Modal>
+      )}
+    </div>
+  )
 }

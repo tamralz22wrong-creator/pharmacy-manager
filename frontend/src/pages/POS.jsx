@@ -1,59 +1,319 @@
-import React, { useEffect, useRef, useState } from "react";
-import { api, list, money } from "../api";
-import Receipt from "./Receipt.jsx";
-import { useT } from "../i18n.jsx";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { api } from '../api.js'
+import { useMoney, useT } from '../i18n.jsx'
+import { Badge, Button, Field, Icon, Modal, Select, useToast } from '../components/ui.jsx'
+import Receipt from '../components/Receipt.jsx'
+
+const PAYMENTS = [['cash', 'نقدي'], ['card', 'فيزا'], ['wallet', 'محفظة'], ['insurance', 'تأمين']]
 
 export default function POS() {
-  const { t: T } = useT();
-  const [q, setQ] = useState(""); const [meds, setMeds] = useState([]); const [cart, setCart] = useState([]);
-  const [customers, setCustomers] = useState([]); const [cust, setCust] = useState(""); const [disc, setDisc] = useState(0);
-  const [pay, setPay] = useState("cash"); const [err, setErr] = useState(""); const [receipt, setReceipt] = useState(null);
-  const ref = useRef();
-  const load = () => list("/medicines/?q=" + encodeURIComponent(q)).then(setMeds);
-  useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [q]);
-  useEffect(() => { list("/customers/").then(setCustomers); }, []);
+  const { t } = useT()
+  const money = useMoney()
+  const toast = useToast()
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState([])
+  const [cart, setCart] = useState([])
+  const [customer, setCustomer] = useState('')
+  const [customers, setCustomers] = useState([])
+  const [payment, setPayment] = useState('cash')
+  const [discountType, setDiscountType] = useState('amount')
+  const [discountValue, setDiscountValue] = useState('')
+  const [paid, setPaid] = useState('')
+  const [notes, setNotes] = useState('')
+  const [settings, setSettings] = useState(null)
+  const [rxOpen, setRxOpen] = useState(false)
+  const [rx, setRx] = useState({ doctor: '', patient: '', no: '' })
+  const [receipt, setReceipt] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [clientUuid, setClientUuid] = useState(() => crypto.randomUUID())
+  const searchRef = useRef(null)
 
-  const add = (m) => {
-    setErr("");
-    const today = new Date().toISOString().slice(0, 10);
-    if (m.expiry_date && m.expiry_date < today) return setErr(T("{0} is expired and cannot be sold.", m.name));
-    setCart((c) => { const i = c.findIndex((x) => x.id === m.id);
-      if (i >= 0) { if (c[i].qty >= m.quantity) { setErr(T("Not enough stock.")); return c; } const n = [...c]; n[i] = { ...n[i], qty: n[i].qty + 1 }; return n; }
-      if (m.quantity < 1) { setErr(T("{0} is out of stock.", m.name)); return c; }
-      return [...c, { ...m, qty: 1 }]; });
-  };
-  const onEnter = (e) => { if (e.key !== "Enter") return; const hit = meds.find((m) => m.barcode === q.trim()) || (meds.length === 1 ? meds[0] : null);
-    if (hit) { add(hit); setQ(""); } };
-  const setQty = (id, v) => setCart((c) => c.map((x) => (x.id === id ? { ...x, qty: Math.max(1, Math.min(x.quantity, Number(v) || 1)) } : x)));
-  const subtotal = cart.reduce((s, x) => s + x.qty * Number(x.sell_price), 0);
-  const total = Math.max(0, subtotal - Number(disc || 0));
-  const checkout = async () => {
-    setErr("");
-    try { const s = await api("/sales/", { method: "POST", body: { customer: cust || null, discount: Number(disc || 0), payment_method: pay,
-        items: cart.map((x) => ({ medicine: x.id, quantity: x.qty })) } });
-      setReceipt(s); setCart([]); setDisc(0); setCust(""); load(); ref.current?.focus(); }
-    catch (e) { setErr(e.message); }
-  };
-  return (<div><h1>{T("Point of sale")}</h1>
-    {receipt && <Receipt sale={receipt} onClose={() => setReceipt(null)} />}
-    <div className="grid2 pos">
-      <div className="card"><input ref={ref} autoFocus className="search" placeholder={T("Scan barcode or search name, then Enter")} value={q}
-          onChange={(e) => setQ(e.target.value)} onKeyDown={onEnter} />
-        <div className="scroll"><table><thead><tr><th>{T("Name")}</th><th className="num">{T("Price")}</th><th className="num">{T("Stock")}</th><th /></tr></thead>
-          <tbody>{meds.map((m) => <tr key={m.id}><td>{m.name}{m.requires_prescription && <span className="tag">Rx</span>}<div className="muted">{m.generic_name}</div></td>
-            <td className="num">{money(m.sell_price)}</td><td className={"num" + (m.quantity <= m.min_quantity ? " red" : "")}>{m.quantity}</td>
-            <td><button onClick={() => add(m)}>{T("Add")}</button></td></tr>)}</tbody></table></div></div>
-      <div className="card"><h3>{T("Current sale")}</h3>
-        <table><thead><tr><th>{T("Item")}</th><th>{T("Qty")}</th><th className="num">{T("Line")}</th><th /></tr></thead><tbody>
-          {cart.map((x) => <tr key={x.id}><td>{x.name}</td><td><input className="qty" type="number" value={x.qty} onChange={(e) => setQty(x.id, e.target.value)} /></td>
-            <td className="num">{money(x.qty * x.sell_price)}</td><td><button className="ghost" onClick={() => setCart(cart.filter((c) => c.id !== x.id))}>✕</button></td></tr>)}</tbody></table>
-        {cart.length === 0 && <p className="muted">{T("Cart is empty.")}</p>}
-        <div className="row"><label>{T("Customer")}<select value={cust} onChange={(e) => setCust(e.target.value)}><option value="">{T("Walk-in")}</option>
-          {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <label>{T("Payment")}<select value={pay} onChange={(e) => setPay(e.target.value)}><option value="cash">{T("Cash")}</option><option value="card">{T("Card")}</option></select></label>
-          <label>{T("Discount")}<input type="number" min="0" value={disc} onChange={(e) => setDisc(e.target.value)} /></label></div>
-        <div className="total">{T("Total")} <b>{money(total)}</b></div>
-        {err && <div className="error">{err}</div>}
-        <button className="primary wide" disabled={!cart.length} onClick={checkout}>{T("Complete sale")}</button></div>
-    </div></div>);
+  useEffect(() => {
+    api('/settings/').then(setSettings).catch(() => {})
+    api('/customers/', { params: { page_size: 200 } })
+      .then((data) => setCustomers(data.results || [])).catch(() => {})
+  }, [])
+
+  const search = useCallback(async (value) => {
+    if (!value.trim()) {
+      try {
+        const data = await api('/medicines/lookup/', { params: { limit: 18 } })
+        setResults(data.results || [])
+      } catch { setResults([]) }
+      return
+    }
+    try {
+      const data = await api('/medicines/lookup/', { params: { code: value.trim() } })
+      setResults(data.results || [])
+      if (data.exact && data.results?.length) addToCart(data.results[0])
+    } catch { setResults([]) }
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => search(query), 220)
+    return () => clearTimeout(timer)
+  }, [query, search])
+
+  useEffect(() => { search('') }, [search])
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === 'F2') { event.preventDefault(); searchRef.current?.focus() }
+      if (event.key === 'F4') { event.preventDefault(); document.getElementById('pay-btn')?.click() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const addToCart = (medicine) => {
+    const stock = Number(medicine.stock || 0)
+    if (stock <= 0) { toast(`${medicine.name}: ${t('pos.out_of_stock')}`, 'error'); return }
+    setCart((lines) => {
+      const existing = lines.find((line) => line.medicine === medicine.id)
+      if (existing) {
+        if (existing.quantity + 1 > stock) { toast(`${medicine.name}: ${t('pos.low')}`, 'error'); return lines }
+        return lines.map((line) => line.medicine === medicine.id
+          ? { ...line, quantity: line.quantity + 1 } : line)
+      }
+      return [...lines, {
+        medicine: medicine.id, name: medicine.name, price: Number(medicine.sell_price),
+        quantity: 1, stock, rx: medicine.requires_prescription,
+      }]
+    })
+    setQuery('')
+    setResults([])
+    searchRef.current?.focus()
+  }
+
+  const changeQty = (id, delta) => setCart((lines) => lines.flatMap((line) => {
+    if (line.medicine !== id) return [line]
+    const next = line.quantity + delta
+    if (next > line.stock) { toast(`${line.name}: ${t('pos.low')}`, 'error'); return [line] }
+    return next <= 0 ? [] : [{ ...line, quantity: next }]
+  }))
+
+  const subtotal = useMemo(() => cart.reduce((sum, line) => sum + line.price * line.quantity, 0), [cart])
+  const discount = useMemo(() => {
+    const value = Number(discountValue || 0)
+    if (!value) return 0
+    return discountType === 'percent' ? (subtotal * Math.min(value, 100)) / 100 : Math.min(value, subtotal)
+  }, [discountValue, discountType, subtotal])
+  const vatRate = Number(settings?.vat_rate || 0)
+  const tax = useMemo(() => ((subtotal - discount) * vatRate) / 100, [subtotal, discount, vatRate])
+  const total = Math.max(0, subtotal - discount + tax)
+  const paidValue = payment === 'cash' ? Number(paid || 0) : total
+  const change = Math.max(0, paidValue - total)
+
+  const resetSale = () => {
+    setCart([]); setCustomer(''); setDiscountValue(''); setPaid(''); setNotes('')
+    setClientUuid(crypto.randomUUID()); setReceipt(null)
+    setTimeout(() => searchRef.current?.focus(), 50)
+  }
+
+  const submit = async (prescription) => {
+    if (!cart.length) return
+    setBusy(true)
+    try {
+      const sale = await api('/sales/', {
+        method: 'POST',
+        body: {
+          client_uuid: clientUuid,
+          items: cart.map((line) => ({ medicine: line.medicine, quantity: line.quantity,
+            unit_price: line.price })),
+          customer: customer || null,
+          payment_method: payment,
+          discount_type: discountType,
+          discount_value: discountValue || 0,
+          paid: payment === 'cash' ? paidValue : total,
+          notes,
+          prescription,
+        },
+      })
+      setReceipt(sale)
+      setRxOpen(false)
+      toast(`${t('pos.receipt')} ${sale.number}`)
+    } catch (error) {
+      if (error.errors?.code === 'prescription_required' || error.message?.includes('روشتة')) {
+        setRxOpen(true)
+      } else {
+        toast(error.message || t('common.error'), 'error')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const needsRx = cart.some((line) => line.rx)
+
+  return (
+    <div className="content wide">
+      <div className="pos-layout">
+        <div>
+          <div className="pos-search">
+            <div className="input-wrap">
+              <span className="s-icon"><Icon name="barcode" size={20} /></span>
+              <input ref={searchRef} className="input" value={query} autoFocus
+                placeholder={t('pos.search_placeholder')}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && results.length) { e.preventDefault(); addToCart(results[0]) }
+                }} />
+            </div>
+            <Button variant="secondary" icon="users" onClick={() => document.getElementById('customer-pick')?.focus()}>
+              {t('pos.select_customer')}
+            </Button>
+          </div>
+
+          <div className="pos-grid">
+            {results.map((medicine) => {
+              const stock = Number(medicine.stock || 0)
+              return (
+                <button className="product-card" key={medicine.id} onClick={() => addToCart(medicine)}
+                  disabled={stock <= 0}>
+                  <div className="p-name">{medicine.name}</div>
+                  <div className="p-generic">{medicine.generic_name} {medicine.strength}</div>
+                  <div className="p-foot">
+                    <span className="p-price money">{money(medicine.sell_price)}</span>
+                    {medicine.requires_prescription && <Badge tone="violet">Rx</Badge>}
+                    <span className="p-stock">
+                      {stock <= 0 ? t('pos.out_of_stock') : `${t('common.stock')} ${stock}`}
+                    </span>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+          {!results.length && (
+            <div className="pos-hint">{query ? t('pos.no_results') : `${t('common.search')} · F2`}</div>
+          )}
+        </div>
+
+        <div className="card cart">
+          <div className="cart-head">
+            <Icon name="cart" size={18} />
+            <h3>{t('pos.cart')}</h3>
+            <Badge tone="gray">{cart.length} {t('common.items')}</Badge>
+            {cart.length > 0 && (
+              <Button size="sm" variant="ghost" style={{ marginInlineStart: 'auto' }}
+                onClick={resetSale}>مسح</Button>
+            )}
+          </div>
+          <div className="cart-lines">
+            {!cart.length && (
+              <div className="empty" style={{ padding: '34px 10px' }}>
+                <div className="icon"><Icon name="cart" size={20} /></div>
+                <strong>{t('pos.empty_cart')}</strong>
+              </div>
+            )}
+            {cart.map((line) => (
+              <div className="cart-line" key={line.medicine}>
+                <div>
+                  <div className="c-name">{line.name}</div>
+                  <div className="c-meta money">{money(line.price)} × {line.quantity}
+                    {line.rx && <span className="badge badge-violet" style={{ marginInlineStart: 6 }}>Rx</span>}
+                  </div>
+                </div>
+                <div className="c-right">
+                  <div className="qty">
+                    <button onClick={() => changeQty(line.medicine, -1)}><Icon name="minus" size={12} /></button>
+                    <span>{line.quantity}</span>
+                    <button onClick={() => changeQty(line.medicine, 1)}><Icon name="plus" size={12} /></button>
+                  </div>
+                  <span className="line-total money">{money(line.price * line.quantity)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="cart-totals">
+            <div className="tot-row"><span>{t('pos.subtotal')}</span><span className="money">{money(subtotal)}</span></div>
+            <div className="tot-row">
+              <span>{t('common.discount')}</span>
+              <span className="money">− {money(discount)}</span>
+            </div>
+            {vatRate > 0 && <div className="tot-row"><span>{t('receipt.tax')} {vatRate}%</span>
+              <span className="money">{money(tax)}</span></div>}
+            <div className="tot-row grand"><span>{t('common.total')}</span>
+              <span className="money">{money(total)}</span></div>
+          </div>
+          <div className="cart-actions">
+            <div className="pay-methods">
+              {PAYMENTS.map(([value, label]) => (
+                <button key={value} className={payment === value ? 'active' : ''}
+                  onClick={() => setPayment(value)}>{label}</button>
+              ))}
+            </div>
+            <div className="paid-row">
+              <Field label={t('pos.paid')}>
+                <input className="input ltr" type="number" inputMode="decimal" value={paid}
+                  placeholder={String(total.toFixed(2))}
+                  onChange={(e) => setPaid(e.target.value)} disabled={payment !== 'cash'} />
+              </Field>
+              <div className="change-pill"><span>{t('pos.change')}</span><span className="money">{money(change)}</span></div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <Field label={t('common.discount')}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <Select value={discountType} onChange={(e) => setDiscountType(e.target.value)}
+                    style={{ width: 78 }}>
+                    <option value="amount">ج.م</option>
+                    <option value="percent">%</option>
+                  </Select>
+                  <input className="input ltr" type="number" value={discountValue}
+                    onChange={(e) => setDiscountValue(e.target.value)} placeholder="0" />
+                </div>
+              </Field>
+              <Field label={t('common.customer')}>
+                <Select id="customer-pick" value={customer} onChange={(e) => setCustomer(e.target.value)}>
+                  <option value="">{t('pos.walk_in')}</option>
+                  {customers.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+                </Select>
+              </Field>
+            </div>
+            <Button id="pay-btn" variant="primary" size="lg" disabled={!cart.length || busy}
+              onClick={() => (needsRx && settings?.enforce_prescription ? setRxOpen(true) : submit(null))}>
+              <Icon name="check" size={18} />
+              {t('pos.pay')} · {money(total)}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {rxOpen && (
+        <Modal title={t('pos.prescription_title')} onClose={() => setRxOpen(false)}
+          footer={<>
+            <Button variant="ghost" onClick={() => setRxOpen(false)}>{t('common.cancel')}</Button>
+            <Button variant="primary" disabled={busy} onClick={() => submit(rx)}>{t('pos.pay')}</Button>
+          </>}>
+          <div className="notice info" style={{ marginBottom: 14 }}>
+            <Icon name="alert" size={16} />
+            <span>في السلة أدوية روشتة. سجّل بيانات الروشتة لتحفظ حقك وتلتزم بالقواعد.</span>
+          </div>
+          <div className="form-grid">
+            <Field label={t('pos.doctor')}>
+              <input className="input" value={rx.doctor}
+                onChange={(e) => setRx({ ...rx, doctor: e.target.value })} />
+            </Field>
+            <Field label={t('pos.patient')}>
+              <input className="input" value={rx.patient}
+                onChange={(e) => setRx({ ...rx, patient: e.target.value })} />
+            </Field>
+            <Field label={t('pos.rx_no')} className="span-2">
+              <input className="input ltr" value={rx.no}
+                onChange={(e) => setRx({ ...rx, no: e.target.value })} />
+            </Field>
+          </div>
+        </Modal>
+      )}
+
+      {receipt && (
+        <Modal title={`${t('pos.receipt')} ${receipt.number}`} onClose={resetSale}
+          footer={<>
+            <Button variant="secondary" icon="printer" onClick={() => window.print()}>{t('common.print')}</Button>
+            <Button variant="primary" icon="plus" onClick={resetSale}>{t('pos.new_sale')}</Button>
+          </>}>
+          <Receipt sale={receipt} settings={settings} />
+        </Modal>
+      )}
+    </div>
+  )
 }

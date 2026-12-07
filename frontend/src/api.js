@@ -1,30 +1,81 @@
-import { errMap, getLang } from "./i18n.jsx";
-const get = () => localStorage.getItem("token");
-export const role = () => localStorage.getItem("role") || "cashier";
-export const isPharmacist = () => role() === "pharmacist";
-export async function api(path, { method = "GET", body } = {}) {
-  const res = await fetch("/api" + path, {
-    method, headers: { "Content-Type": "application/json", ...(get() ? { Authorization: "Token " + get() } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 401 && get()) { localStorage.removeItem("token"); location.reload(); }
-  if (res.status === 204) return null;
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(res.status === 403 ? errMap("Not allowed") : errMap(errText(data)));
-  return data;
+export const DEMO = import.meta.env.VITE_DEMO === '1'
+
+const BASE = import.meta.env.VITE_API || '/api'
+let token = localStorage.getItem('token') || ''
+
+export function setToken(value) {
+  token = value || ''
+  if (value) localStorage.setItem('token', value)
+  else localStorage.removeItem('token')
 }
-function errText(d) {
-  if (typeof d === "string") return d;
-  if (Array.isArray(d)) return d.map(errText).join(" ");
-  if (d && typeof d === "object") return Object.entries(d).map(([k, v]) => (k === "detail" || k === "non_field_errors" ? "" : k + ": ") + errText(v)).join(" ");
-  return "Request failed";
+
+export function getToken() {
+  return token
 }
-export async function download(path, filename) {
-  const res = await fetch("/api" + path, { headers: { Authorization: "Token " + get() } });
-  if (!res.ok) throw new Error(errMap("Not allowed"));
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+
+export class ApiError extends Error {
+  constructor(message, errors, status) {
+    super(message)
+    this.errors = errors || {}
+    this.status = status
+  }
 }
-export const list = async (p) => { const d = await api(p); return d.results ?? d; };
-export const money = (n) => Number(n || 0).toLocaleString("en-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const dt = (s) => new Date(s).toLocaleString(getLang() === "ar" ? "ar-EG-u-nu-latn" : undefined);
+
+function buildQuery(params) {
+  if (!params) return ''
+  const search = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return
+    search.append(key, value)
+  })
+  const qs = search.toString()
+  return qs ? `?${qs}` : ''
+}
+
+export async function api(path, options = {}) {
+  const { method = 'GET', body, params, form } = options
+  if (DEMO) {
+    const { demoRequest } = await import('./demo/mockApi.js')
+    return demoRequest(path, { method, body, params })
+  }
+  const url = `${BASE}${path}${buildQuery(params)}`
+  const headers = {}
+  if (token) headers.Authorization = `Token ${token}`
+  let payload
+  if (form) payload = form
+  else if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    payload = JSON.stringify(body)
+  }
+  const response = await fetch(url, { method, headers, body: payload })
+  if (response.status === 401) {
+    setToken('')
+    if (!path.startsWith('/auth/login')) window.dispatchEvent(new Event('pharmacy:logout'))
+  }
+  const contentType = response.headers.get('content-type') || ''
+  let data = null
+  if (contentType.includes('application/json')) data = await response.json()
+  else if (contentType.includes('text/csv')) data = await response.blob()
+  if (!response.ok) {
+    const detail = (data && data.detail) || `تعذّر إتمام الطلب (${response.status})`
+    throw new ApiError(detail, data && data.errors, response.status)
+  }
+  return data
+}
+
+export function downloadFile(path, params) {
+  if (DEMO) return
+  const url = `${BASE}${path}${buildQuery(params)}`
+  fetch(url, { headers: token ? { Authorization: `Token ${token}` } : {} })
+    .then(async (response) => {
+      if (!response.ok) throw new Error('download failed')
+      const blob = await response.blob()
+      const name = (response.headers.get('content-disposition') || '').match(/filename="?([^"]+)"?/)?.[1]
+        || 'export.csv'
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = name
+      link.click()
+      URL.revokeObjectURL(link.href)
+    })
+}
